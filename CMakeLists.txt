@@ -52,6 +52,7 @@ set(JPH_USE_VK OFF CACHE BOOL "" FORCE)          # viewer uses the CPU debug ren
 set(JPH_USE_CPU_COMPUTE OFF CACHE BOOL "" FORCE)
 set(ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
 set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)     # pv::DebugRenderer subclasses JPH::DebugRenderer and needs its typeinfo
+set(DISABLE_CUSTOM_ALLOCATOR ON CACHE BOOL "" FORCE) # use malloc/free instead of Jolt's custom allocator (works around intermittent heap corruption)
 FetchContent_Declare(
   JoltPhysics
   GIT_REPOSITORY https://github.com/jrouwe/JoltPhysics.git
