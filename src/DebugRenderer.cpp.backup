@@ -1,0 +1,229 @@
+#include "PhysicsViewer/DebugRenderer.h"
+
+
+#include <cstdint>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <limits>
+#include <glm/glm.hpp>
+
+namespace pv {
+
+
+DebugRenderer::DebugRenderer() {
+    solid.reserve(65536);
+    lines.reserve(65536);
+}
+
+DebugRenderer::~DebugRenderer() {}
+
+
+void DebugRenderer::clear() {
+    solid.clear();
+    lines.clear();
+}
+
+void DebugRenderer::addLine(const glm::vec3& a, const glm::vec3& b, const glm::vec4& color) {
+    if (solid.size() > 3'000'000 || lines.size() > 3'000'000) {
+        return;
+    }
+    
+    solid.push_back(pv::Vertex{{a.x, a.y, a.z}, {color.r, color.g, color.b, color.a}});
+    solid.push_back(pv::Vertex{{b.x, b.y, b.z}, {color.r, color.g, color.b, color.a}});
+    
+    lines.push_back(pv::Vertex{{a.x, a.y, a.z}, {color.r, color.g, color.b, color.a}});
+    lines.push_back(pv::Vertex{{b.x, b.y, b.z}, {color.r, color.g, color.b, color.a}});
+}
+
+void DebugRenderer::addTriangle(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec4& color) {
+    if (solid.size() > 3'000'000) {
+        return;
+    }
+    
+    solid.push_back(pv::Vertex{{a.x, a.y, a.z}, {color.r, color.g, color.b, color.a}});
+    solid.push_back(pv::Vertex{{b.x, b.y, b.z}, {color.r, color.g, color.b, color.a}});
+    solid.push_back(pv::Vertex{{c.x, c.y, c.z}, {color.r, color.g, color.b, color.a}});
+}
+
+void DebugRenderer::addAABB(const glm::vec3& min, const glm::vec3& max, const glm::vec4& color) {
+    const glm::vec3 edges[12][2] = {
+        {min, {max.x, min.y, min.z}},
+        {min, {min.x, max.y, min.z}},
+        {min, {min.x, min.y, max.z}},
+        {{max.x, min.y, min.z}, max},
+        {{min.x, max.y, min.z}, max},
+        {{min.x, min.y, max.z}, max},
+        {{max.x, max.y, min.z}, {min.x, max.y, max.z}},
+        {{max.x, max.y, min.z}, {max.x, min.y, max.z}},
+        {{max.x, max.y, min.z}, {min.x, max.y, min.z}},
+        {{max.x, min.y, max.z}, {min.x, min.y, max.z}},
+        {{min.x, max.y, max.z}, {max.x, max.y, max.z}},
+        {{min.x, max.y, max.z}, {min.x, max.y, min.z}}
+    };
+    
+    for (int i = 0; i < 12; ++i) {
+        addLine(edges[i][0], edges[i][1], color);
+    }
+}
+
+void DebugRenderer::addArrow(const glm::vec3& from, const glm::vec3& to, const glm::vec4& color) {
+    addLine(from, to, color);
+    
+    float len = glm::length(to - from);
+    if (len > 0.0f) {
+        float headLen = len * 0.15f;
+        glm::vec3 direction = glm::normalize(to - from);
+        
+        glm::vec3 side1 = glm::normalize(glm::cross(direction, glm::vec3(0.0f, 0.0f, 1.0f)));
+        if (glm::length(side1) < 0.01f) {
+            side1 = glm::normalize(glm::cross(direction, glm::vec3(0.0f, 1.0f, 0.0f)));
+        }
+        
+        glm::vec3 headCenter = to - direction * headLen;
+        glm::vec3 tip = to;
+        glm::vec3 left = headCenter - side1 * headLen;
+        glm::vec3 right = headCenter + side1 * headLen;
+        
+        addLine(left, tip, color);
+        addLine(right, tip, color);
+        addLine(left, right, color);
+    }
+}
+
+void DebugRenderer::DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) {
+    if (!m_recordLines) {
+        return;
+    }
+    
+    glm::vec3 from(inFrom.GetX(), inFrom.GetY(), inFrom.GetZ());
+    glm::vec3 to(inTo.GetX(), inTo.GetY(), inTo.GetZ());
+    
+    glm::vec4 color(
+        static_cast<float>(inColor.r) / 255.0f,
+        static_cast<float>(inColor.g) / 255.0f,
+        static_cast<float>(inColor.b) / 255.0f,
+        static_cast<float>(inColor.a) / 255.0f
+    );
+    
+    addLine(from, to, color);
+}
+
+void DebugRenderer::DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3,
+                                 JPH::ColorArg inColor,
+                                 JPH::DebugRenderer::ECastShadow) {
+    if (!m_recordSolids) {
+        return;
+    }
+    
+    glm::vec3 v1(inV1.GetX(), inV1.GetY(), inV1.GetZ());
+    glm::vec3 v2(inV2.GetX(), inV2.GetY(), inV2.GetZ());
+    glm::vec3 v3(inV3.GetX(), inV3.GetY(), inV3.GetZ());
+    
+    glm::vec4 color(
+        static_cast<float>(inColor.r) / 255.0f,
+        static_cast<float>(inColor.g) / 255.0f,
+        static_cast<float>(inColor.b) / 255.0f,
+        static_cast<float>(inColor.a) / 255.0f
+    );
+    
+    addTriangle(v1, v2, v3, color);
+}
+
+void DebugRenderer::DrawGeometry(
+    JPH::RMat44Arg inModelMatrix,
+    const JPH::AABox& inWorldSpaceBounds,
+    float inLODScaleSq,
+    JPH::ColorArg inModelColor,
+    const JPH::DebugRenderer::GeometryRef& inGeometry,
+    JPH::DebugRenderer::ECullMode inCullMode,
+    JPH::DebugRenderer::ECastShadow inCastShadow,
+    JPH::DebugRenderer::EDrawMode inDrawMode) {
+    
+    if (!inGeometry.GetPtr()) {
+        return;
+    }
+    
+    const JPH::DebugRenderer::LOD& lod = inGeometry->mLODs[0];
+    const JPH::DebugRenderer::Batch& batch = lod.mTriangleBatch;
+    
+    const JPH::DebugRenderer::Triangle* triangles = batch.GetTriangles();
+    int triangleCount = batch.GetTriangleCount();
+    
+    for (int i = 0; i < triangleCount; ++i) {
+        const JPH::DebugRenderer::Triangle& tri = triangles[i];
+        
+        // Transform vertices using model matrix
+        glm::vec4 v1(inModelMatrix.GetM11(), inModelMatrix.GetM12(), inModelMatrix.GetM13(), inModelMatrix.GetM14());
+        glm::vec4 v2(inModelMatrix.GetM21(), inModelMatrix.GetM22(), inModelMatrix.GetM23(), inModelMatrix.GetM24());
+        glm::vec4 v3(inModelMatrix.GetM31(), inModelMatrix.GetM32(), inModelMatrix.GetM33(), inModelMatrix.GetM34());
+        
+        // Calculate model color
+        glm::vec4 modelColor(
+            static_cast<float>(inModelColor.r) / 255.0f,
+            static_cast<float>(inModelColor.g) / 255.0f,
+            static_cast<float>(inModelColor.b) / 255.0f,
+            static_cast<float>(inModelColor.a) / 255.0f
+        );
+        
+        // Calculate vertex colors
+        glm::vec4 color1(
+            static_cast<float>(tri.mColor.r) / 255.0f * modelColor.r,
+            static_cast<float>(tri.mColor.g) / 255.0f * modelColor.g,
+            static_cast<float>(tri.mColor.b) / 255.0f * modelColor.b,
+            static_cast<float>(tri.mColor.a) / 255.0f * modelColor.a
+        );
+        
+        color1 = glm::clamp(color1, 0.0f, 1.0f);
+        
+        if (inDrawMode == JPH::DebugRenderer::EDrawMode::Solid) {
+            addTriangle(
+                glm::vec3(v1.x, v1.y, v1.z),
+                glm::vec3(v2.x, v2.y, v2.z),
+                glm::vec3(v3.x, v3.y, v3.z),
+                color1
+            );
+        }
+        else if (inDrawMode == JPH::DebugRenderer::EDrawMode::Wireframe) {
+            addLine(
+                glm::vec3(v1.x, v1.y, v1.z),
+                glm::vec3(v2.x, v2.y, v2.z),
+                color1
+            );
+        }
+    }
+}
+}
+
+JPH::DebugRenderer::Batch DebugRenderer::CreateTriangleBatch(const JPH::DebugRenderer::Triangle* inTriangles, int inTriangleCount) {
+    (void)inTriangles;
+    (void)inTriangleCount;
+    return JPH::DebugRenderer::Batch(nullptr);
+}
+
+JPH::DebugRenderer::Batch DebugRenderer::CreateTriangleBatch(const JPH::DebugRenderer::Vertex* inVertices, int inVertexCount,
+                                                 const uint32_t* inIndices, int inIndexCount) {
+    (void)inVertices;
+    (void)inVertexCount;
+    (void)inIndices;
+    (void)inIndexCount;
+    return JPH::DebugRenderer::Batch(nullptr);
+}
+
+void DebugRenderer::DrawText3D(JPH::RVec3Arg inPosition, const std::string_view& inString,
+                               JPH::ColorArg inColor, float inHeight) {
+    (void)inPosition;
+    (void)inString;
+    (void)inColor;
+    (void)inHeight;
+}
+
+void DebugRenderer::setFlags(uint32_t flags) {
+    m_flags = flags;
+}
+
+uint32_t DebugRenderer::getFlags() const {
+    return m_flags;
+}
+
+} // namespace pv

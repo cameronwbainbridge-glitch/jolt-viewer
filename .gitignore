@@ -1,0 +1,18 @@
+# Build directories (CMake + fetched deps)
+build*/
+build_*/
+*.a
+*.so
+*.o
+
+# Compiled shaders / outputs
+*.spv
+*.png
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Temp
+.tmp/
