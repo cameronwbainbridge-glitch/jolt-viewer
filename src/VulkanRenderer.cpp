@@ -406,7 +406,7 @@ void VulkanRenderer::Shutdown() {
     // Free the command buffers first: they record references to the per-frame
     // buffers, so they must be gone before those buffers are destroyed (otherwise
     // validation reports vkDestroyBuffer on a buffer still referenced by a cmd buffer).
-    if (I.cmdPool) { vkFreeCommandBuffers(I.device,I.cmdPool,Impl::MAX_FRAMES,I.cmds.data()); vkDestroyCommandPool(I.device,I.cmdPool,nullptr); }
+    if (I.cmdPool) { vkResetCommandPool(I.device,I.cmdPool,0); vkFreeCommandBuffers(I.device,I.cmdPool,Impl::MAX_FRAMES,I.cmds.data()); vkDestroyCommandPool(I.device,I.cmdPool,nullptr); }
     // destroy per-frame
     for (int i=0;i<Impl::MAX_FRAMES;i++){
         I.destroyBuffer(I.solidVB[i]);
