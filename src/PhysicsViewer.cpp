@@ -43,6 +43,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include <chrono>
+#include <thread>
 #include <cstdio>
 #include <cstring>
 #include <memory>
@@ -139,9 +140,8 @@ static PVViewer* initSystem(PVViewer* v, float gravity) {
         ps.mBaumgarte = 0.2f;
         v->system->SetPhysicsSettings(ps);
     }
-    v->system->SetContactListener(&v->contactListener);
-    v->tempAlloc.reset(new JPH::TempAllocatorImpl(16*1024*1024));
-    v->jobSystem.reset(new JPH::JobSystemThreadPool(JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, 4));
+    v->tempAlloc.reset(new JPH::TempAllocatorImpl(64*1024*1024));
+    v->jobSystem.reset(new JPH::JobSystemThreadPool(JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, std::thread::hardware_concurrency()-1));
     // Destroy any previous renderer first so JPH::DebugRenderer::sInstance is
     // cleared (by the base destructor) before the new instance's constructor
     // asserts that sInstance == nullptr. initSystem runs more than once
@@ -309,7 +309,6 @@ extern "C" void pv_apply_impulse(PVViewer* v, uint32_t body_id, float ix, float 
 extern "C" void pv_step(PVViewer* v, float dt) {
     if (!v || !v->system) return;
     auto t0 = std::chrono::steady_clock::now();
-    v->contactListener.reset();
     if (!v->paused) {
         v->system->Update(dt * v->timeScale, 2, v->tempAlloc.get(), v->jobSystem.get());
         v->simTime += dt * v->timeScale;
