@@ -11,6 +11,7 @@
 #include <Jolt/Core/Factory.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Core/JobSystemThreadPool.h>
+#include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Physics/PhysicsSettings.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/Body/Body.h>
@@ -133,7 +134,7 @@ static PVViewer* initSystem(PVViewer* v, float gravity) {
         JPH::PhysicsSettings ps = v->system->GetPhysicsSettings();
         ps.mNumVelocitySteps = 10;
         ps.mNumPositionSteps = 6;
-        ps.mPenetrationSlop = 0.003f;
+        ps.mPenetrationSlop = 0.002f;
         ps.mSpeculativeContactDistance = 0.001f; // tighten allowed contact penetration
         ps.mBaumgarte = 0.2f;
         v->system->SetPhysicsSettings(ps);

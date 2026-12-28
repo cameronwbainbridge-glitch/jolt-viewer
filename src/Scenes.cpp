@@ -134,8 +134,8 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
     g_constraints.clear();
 
     if (scene == SceneId::MIXED_PRIMITIVES) {
-        auto ground = BoxShape(10,0.1f,10);
-        MakeBody(system, ground, JPH::Vec3(0,-0.1f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
+        auto ground = BoxShape(12,1.0f,12);
+        MakeBody(system, ground, JPH::Vec3(0,-1.0f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         MakeBody(system, SphereShape(0.5f), JPH::Vec3(0,2,0), JPH::EMotionType::Dynamic, LAYER_MOVING);
         MakeBody(system, BoxShape(0.5f,0.5f,0.5f), JPH::Vec3(2,2,0), JPH::EMotionType::Dynamic, LAYER_MOVING);
         { JPH::CapsuleShapeSettings s(0.5f,0.3f); auto r=s.Create(); MakeBody(system, r.Get(), JPH::Vec3(4,2,0), JPH::EMotionType::Dynamic, LAYER_MOVING); }
@@ -159,8 +159,8 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
         }
         MakeBody(system, SphereShape(0.2f), JPH::Vec3(10,0.5f,0), JPH::EMotionType::Dynamic, LAYER_MOVING);
     } else if (scene == SceneId::BOX_STACK) {
-        auto ground = BoxShape(10,0.1f,10);
-        MakeBody(system, ground, JPH::Vec3(0,-0.1f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
+        auto ground = BoxShape(12,1.0f,12);
+        MakeBody(system, ground, JPH::Vec3(0,-1.0f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         int idx=0;
         for (int lvl=0; lvl<10; lvl++) {
             for (int i=0;i<=lvl;i++) {
@@ -174,8 +174,8 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
         }
         while (idx<55) { MakeBody(system, BoxShape(0.25f,0.25f,0.25f), JPH::Vec3(0, 10+idx*0.6f, 0), JPH::EMotionType::Dynamic, LAYER_MOVING); idx++; }
     } else if (scene == SceneId::COMPOUND_HULL) {
-        auto ground = BoxShape(10,0.1f,10);
-        MakeBody(system, ground, JPH::Vec3(0,-0.1f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
+        auto ground = BoxShape(12,1.0f,12);
+        MakeBody(system, ground, JPH::Vec3(0,-1.0f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         for (int i=0;i<4;i++) {
             float x = -2.0f + i*2.0f;
             JPH::StaticCompoundShapeSettings scs;
@@ -192,8 +192,8 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
             MakeBody(system, r.Get(), JPH::Vec3(x,3,0), JPH::EMotionType::Dynamic, LAYER_MOVING);
         }
     } else if (scene == SceneId::CONSTRAINTS) {
-        auto ground = BoxShape(10,0.1f,10);
-        MakeBody(system, ground, JPH::Vec3(0,-0.1f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
+        auto ground = BoxShape(12,1.0f,12);
+        MakeBody(system, ground, JPH::Vec3(0,-1.0f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         std::vector<JPH::BodyID> spheres;
         std::vector<JPH::Body*> sphereBodies;
         for (int i=0;i<5;i++) {
@@ -251,8 +251,8 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
         float positions[6][3] = {{-5,3,-5},{-2,4,1},{1,3.5f,-3},{4,4,2},{-3,5,4},{2,6,-1}};
         for (int i=0;i<6;i++) MakeBody(system, BoxShape(0.25f,0.25f,0.25f), JPH::Vec3(positions[i][0],positions[i][1],positions[i][2]), JPH::EMotionType::Dynamic, LAYER_MOVING);
     } else if (scene == SceneId::SOFT_BODY) {
-        auto ground = BoxShape(10,0.1f,10);
-        MakeBody(system, ground, JPH::Vec3(0,-0.1f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
+        auto ground = BoxShape(12,1.0f,12);
+        MakeBody(system, ground, JPH::Vec3(0,-1.0f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         MakeBody(system, BoxShape(2.5f,0.5f,2.5f), JPH::Vec3(0,0.5f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         {
             JPH::SoftBodySharedSettings sbss;
