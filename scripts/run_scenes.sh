@@ -55,9 +55,9 @@ for s in $SCENES; do
     echo "exit=$rc"
     if [ $rc -ne 0 ]; then overall=1; fi
     # validation errors
-    errs=$(grep -E "VUID-|Validation Error|UNASSIGNED|ERROR" "$OUT/$s.log" 2>/dev/null | wc -l)
+    errs=$(grep -E "VUID-|Validation Error|UNASSIGNED|ERROR" "$OUT/$s.log" 2>/dev/null | wc -l || true)
     echo "validation-ish lines: $errs"
-    if [ "$errs" -gt 0 ]; then overall=1; grep -nE "VUID-|Validation Error|UNASSIGNED|ERROR" "$OUT/$s.log" | head -20; fi
+    if [ "$errs" -gt 0 ]; then overall=1; grep -nE "VUID-|Validation Error|UNASSIGNED|ERROR" "$OUT/$s.log" | head -20 || true; fi
     if [ -f "$OUT/$s.png" ]; then
         python3 "$SCRIPT_DIR/png_check.py" "$OUT/$s.png" || overall=1
     else

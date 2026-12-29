@@ -19,6 +19,9 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
+# Gate A strict flags apply only to project targets (not third-party Jolt/imgui)
+set(PV_STRICT_FLAGS -Werror -Wconversion -Wsign-conversion -Wshadow -Wnon-virtual-dtor -Wold-style-cast -Woverloaded-virtual)
+
 # ---- Dependencies ----
 find_package(Vulkan REQUIRED)
 find_package(Threads REQUIRED)
@@ -122,14 +125,20 @@ add_library(PhysicsViewer STATIC
   src/Camera.cpp
   src/Scenes.cpp
 )
-target_include_directories(PhysicsViewer PUBLIC
-  ${CMAKE_SOURCE_DIR}/include
+target_include_directories(PhysicsViewer SYSTEM PUBLIC
   ${joltphysics_SOURCE_DIR}
   ${imgui_SOURCE_DIR}
   ${imgui_SOURCE_DIR}/backends
+  ${CMAKE_SOURCE_DIR}/third_party
+)
+target_include_directories(PhysicsViewer PUBLIC
+  ${CMAKE_SOURCE_DIR}/include
 )
 target_compile_definitions(PhysicsViewer PUBLIC PV_HAVE_JOLT JPH_DEBUG_RENDERER)
 target_compile_definitions(PhysicsViewer PRIVATE PV_SHADER_DIR="${SHADER_DIR}")
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(PhysicsViewer PRIVATE ${PV_STRICT_FLAGS})
+endif()
 # Jolt link
 if(TARGET Jolt)
   target_link_libraries(PhysicsViewer PUBLIC Jolt)
