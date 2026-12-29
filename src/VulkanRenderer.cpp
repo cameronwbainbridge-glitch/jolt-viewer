@@ -1,5 +1,5 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "../third_party/stb_image_write.h"
+#include <stb_image_write.h>
 
 #include "PhysicsViewer/VulkanRenderer.h"
 
@@ -131,10 +131,10 @@ VulkanRenderer::~VulkanRenderer() { Shutdown(); }
 static std::vector<char> readFile(const std::string& path) {
     std::ifstream f(path, std::ios::binary | std::ios::ate);
     if (!f) return {};
-    size_t sz = (size_t)f.tellg();
+    size_t sz = static_cast<size_t>(f.tellg());
     f.seekg(0);
     std::vector<char> buf(sz);
-    f.read(buf.data(), sz);
+    f.read(buf.data(), static_cast<std::streamsize>(sz));
     return buf;
 }
 
@@ -181,12 +181,12 @@ bool VulkanRenderer::Init(GLFWwindow* window, bool headless, int width, int heig
         else { std::fprintf(stderr,"Warning: validation layer not found\n"); }
     }
     if (impl->hasDebug) exts.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-    VkInstanceCreateInfo ici{}; ici.sType=VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO; ici.pApplicationInfo=&app; ici.enabledExtensionCount=(uint32_t)exts.size(); ici.ppEnabledExtensionNames=exts.data(); ici.enabledLayerCount=(uint32_t)layers.size(); ici.ppEnabledLayerNames=layers.data();
+    VkInstanceCreateInfo ici{}; ici.sType=VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO; ici.pApplicationInfo=&app; ici.enabledExtensionCount=static_cast<uint32_t>(exts.size()); ici.ppEnabledExtensionNames=exts.data(); ici.enabledLayerCount=static_cast<uint32_t>(layers.size()); ici.ppEnabledLayerNames=layers.data();
     if (vkCreateInstance(&ici,nullptr,&impl->instance)!=VK_SUCCESS) { return false; }
 
     if (impl->hasDebug) {
         VkDebugUtilsMessengerCreateInfoEXT mci{}; mci.sType=VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT; mci.messageSeverity=VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT|VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT; mci.messageType=VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT|VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT|VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT; mci.pfnUserCallback=debugCallback;
-        auto fn=(PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(impl->instance,"vkCreateDebugUtilsMessengerEXT");
+        auto fn=reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(vkGetInstanceProcAddr(impl->instance,"vkCreateDebugUtilsMessengerEXT"));
         if (fn) fn(impl->instance,&mci,nullptr,&impl->debugMessenger);
     }
 
@@ -202,21 +202,21 @@ bool VulkanRenderer::Init(GLFWwindow* window, bool headless, int width, int heig
     int forced = -1;
     if (const char* e=std::getenv("PV_DEVICE_INDEX")) forced = std::atoi(e);
     for (size_t i=0;i<phys.size();i++) {
-        if (forced>=0 && (int)i!=forced) continue;
+        if (forced>=0 && static_cast<int>(i)!=forced) continue;
         VkPhysicalDeviceProperties props; vkGetPhysicalDeviceProperties(phys[i],&props);
         uint32_t qfCount=0; vkGetPhysicalDeviceQueueFamilyProperties(phys[i],&qfCount,nullptr);
         std::vector<VkQueueFamilyProperties> qfs(qfCount);
         vkGetPhysicalDeviceQueueFamilyProperties(phys[i],&qfCount,qfs.data());
         int gfx=-1, pres=-1;
         for (uint32_t q=0;q<qfCount;q++) {
-            if (qfs[q].queueFlags & VK_QUEUE_GRAPHICS_BIT) { if (gfx<0) gfx=(int)q; }
+            if (qfs[q].queueFlags & VK_QUEUE_GRAPHICS_BIT) { if (gfx<0) gfx=static_cast<int>(q); }
             if (!headless) {
                 VkBool32 sup=VK_FALSE; vkGetPhysicalDeviceSurfaceSupportKHR(phys[i],q,impl->surface,&sup);
-                if (sup) { if (pres<0) pres=(int)q; }
+                if (sup) { if (pres<0) pres=static_cast<int>(q); }
             }
         }
         if (gfx>=0 && (headless || pres>=0)) {
-            impl->phys=phys[i]; impl->queueFamily=(uint32_t)gfx; break;
+            impl->phys=phys[i]; impl->queueFamily=static_cast<uint32_t>(gfx); break;
         }
     }
     if (impl->phys==VK_NULL_HANDLE) { Shutdown(); return false; }
@@ -237,7 +237,7 @@ bool VulkanRenderer::Init(GLFWwindow* window, bool headless, int width, int heig
     VkDeviceQueueCreateInfo qci{}; qci.sType=VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO; qci.queueFamilyIndex=impl->queueFamily; qci.queueCount=1; qci.pQueuePriorities=&prio;
     std::vector<const char*> devExts;
     if (!headless) devExts.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
-    VkDeviceCreateInfo dci{}; dci.sType=VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO; dci.queueCreateInfoCount=1; dci.pQueueCreateInfos=&qci; dci.enabledExtensionCount=(uint32_t)devExts.size(); dci.ppEnabledExtensionNames=devExts.data();
+    VkDeviceCreateInfo dci{}; dci.sType=VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO; dci.queueCreateInfoCount=1; dci.pQueueCreateInfos=&qci; dci.enabledExtensionCount=static_cast<uint32_t>(devExts.size()); dci.ppEnabledExtensionNames=devExts.data();
     if (vkCreateDevice(impl->phys,&dci,nullptr,&impl->device)!=VK_SUCCESS) { Shutdown(); return false; }
     vkGetDeviceQueue(impl->device,impl->queueFamily,0,&impl->queue);
 
@@ -299,14 +299,14 @@ bool VulkanRenderer::Init(GLFWwindow* window, bool headless, int width, int heig
 
     // headless color/depth images
     if (headless) {
-        impl->createImage(width,height,impl->colorFormat,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT,impl->colorImg,impl->colorMem);
-        impl->createImage(width,height,impl->depthFormat,VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,impl->depthImg,impl->depthMem);
+        impl->createImage(static_cast<uint32_t>(width),static_cast<uint32_t>(height),impl->colorFormat,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT,impl->colorImg,impl->colorMem);
+        impl->createImage(static_cast<uint32_t>(width),static_cast<uint32_t>(height),impl->depthFormat,VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,impl->depthImg,impl->depthMem);
         VkImageViewCreateInfo civ{}; civ.sType=VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO; civ.image=impl->colorImg; civ.viewType=VK_IMAGE_VIEW_TYPE_2D; civ.format=impl->colorFormat; civ.subresourceRange={VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1};
         vkCreateImageView(impl->device,&civ,nullptr,&impl->colorView);
         VkImageViewCreateInfo div{}; div.sType=VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO; div.image=impl->depthImg; div.viewType=VK_IMAGE_VIEW_TYPE_2D; div.format=impl->depthFormat; div.subresourceRange={VK_IMAGE_ASPECT_DEPTH_BIT,0,1,0,1};
         vkCreateImageView(impl->device,&div,nullptr,&impl->depthView);
         VkImageView ivs[2]={impl->colorView,impl->depthView};
-        VkFramebufferCreateInfo fci{}; fci.sType=VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO; fci.renderPass=impl->renderPass; fci.attachmentCount=2; fci.pAttachments=ivs; fci.width=width; fci.height=height; fci.layers=1;
+        VkFramebufferCreateInfo fci{}; fci.sType=VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO; fci.renderPass=impl->renderPass; fci.attachmentCount=2; fci.pAttachments=ivs; fci.width=static_cast<uint32_t>(width); fci.height=static_cast<uint32_t>(height); fci.layers=1;
         vkCreateFramebuffer(impl->device,&fci,nullptr,&impl->framebuffer);
     } else {
         // swapchain creation
@@ -316,7 +316,7 @@ bool VulkanRenderer::Init(GLFWwindow* window, bool headless, int width, int heig
         for (auto& f: fmts) if (f.format==VK_FORMAT_B8G8R8A8_UNORM || f.format==VK_FORMAT_B8G8R8A8_SRGB) { impl->swapFormat=f.format; break; }
         if (fc>0 && impl->swapFormat==VK_FORMAT_B8G8R8A8_SRGB && fmts[0].format!=VK_FORMAT_B8G8R8A8_SRGB) impl->swapFormat=fmts[0].format;
         VkExtent2D ext = caps.currentExtent;
-        if (ext.width==0xFFFFFFFF) { ext.width=std::min(std::max((uint32_t)width,(uint32_t)caps.minImageExtent.width),(uint32_t)caps.maxImageExtent.width); ext.height=std::min(std::max((uint32_t)height,(uint32_t)caps.minImageExtent.height),(uint32_t)caps.maxImageExtent.height); }
+        if (ext.width==0xFFFFFFFF) { ext.width=std::min(std::max(static_cast<uint32_t>(width),static_cast<uint32_t>(caps.minImageExtent.width)),static_cast<uint32_t>(caps.maxImageExtent.width)); ext.height=std::min(std::max(static_cast<uint32_t>(height),static_cast<uint32_t>(caps.minImageExtent.height)),static_cast<uint32_t>(caps.maxImageExtent.height)); }
         impl->extent=ext;
         VkSwapchainCreateInfoKHR sci{}; sci.sType=VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR; sci.surface=impl->surface; sci.minImageCount=std::max(2u,caps.minImageCount); if (caps.maxImageCount>0) sci.minImageCount=std::min(sci.minImageCount,caps.maxImageCount); sci.imageFormat=impl->swapFormat; sci.imageColorSpace=fmts[0].colorSpace; sci.imageExtent=ext; sci.imageArrayLayers=1; sci.imageUsage=VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT; sci.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE; sci.preTransform=caps.currentTransform; sci.compositeAlpha=VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR; sci.presentMode=VK_PRESENT_MODE_FIFO_KHR; sci.clipped=VK_TRUE; sci.oldSwapchain=VK_NULL_HANDLE;
         vkCreateSwapchainKHR(impl->device,&sci,nullptr,&impl->swapchain);
@@ -346,7 +346,7 @@ bool VulkanRenderer::Init(GLFWwindow* window, bool headless, int width, int heig
     impl->fences.resize(Impl::MAX_FRAMES);
     impl->imageAvail.resize(Impl::MAX_FRAMES);
     impl->renderFinished.resize(Impl::MAX_FRAMES);
-    for (int i=0;i<Impl::MAX_FRAMES;i++){
+    for (size_t i=0;i<Impl::MAX_FRAMES;i++){
         VkFenceCreateInfo fci{}; fci.sType=VK_STRUCTURE_TYPE_FENCE_CREATE_INFO; fci.flags=VK_FENCE_CREATE_SIGNALED_BIT;
         vkCreateFence(impl->device,&fci,nullptr,&impl->fences[i]);
         VkSemaphoreCreateInfo sci{}; sci.sType=VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
@@ -360,7 +360,7 @@ bool VulkanRenderer::Init(GLFWwindow* window, bool headless, int width, int heig
     impl->staging.resize(Impl::MAX_FRAMES);
     impl->descPools.resize(Impl::MAX_FRAMES);
     impl->descSets.resize(Impl::MAX_FRAMES);
-    for (int i=0;i<Impl::MAX_FRAMES;i++){
+    for (size_t i=0;i<Impl::MAX_FRAMES;i++){
         impl->createBuffer(4*1024*1024, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, impl->solidVB[i]);
         impl->createBuffer(4*1024*1024, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, impl->lineVB[i]);
         impl->createBuffer(256, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, impl->ubo[i]);
@@ -374,7 +374,7 @@ bool VulkanRenderer::Init(GLFWwindow* window, bool headless, int width, int heig
         VkWriteDescriptorSet w{}; w.sType=VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET; w.dstSet=impl->descSets[i]; w.dstBinding=0; w.descriptorCount=1; w.descriptorType=VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER; w.pBufferInfo=&dbi;
         vkUpdateDescriptorSets(impl->device,1,&w,0,nullptr);
         if (headless) {
-            impl->createBuffer((VkDeviceSize)width*height*4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, impl->staging[i]);
+            impl->createBuffer(static_cast<VkDeviceSize>(width)*static_cast<VkDeviceSize>(height)*4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, impl->staging[i]);
         }
     }
 
@@ -408,7 +408,7 @@ void VulkanRenderer::Shutdown() {
     // validation reports vkDestroyBuffer on a buffer still referenced by a cmd buffer).
     if (I.cmdPool) { vkResetCommandPool(I.device,I.cmdPool,0); vkFreeCommandBuffers(I.device,I.cmdPool,Impl::MAX_FRAMES,I.cmds.data()); vkDestroyCommandPool(I.device,I.cmdPool,nullptr); }
     // destroy per-frame
-    for (int i=0;i<Impl::MAX_FRAMES;i++){
+    for (size_t i=0;i<Impl::MAX_FRAMES;i++){
         I.destroyBuffer(I.solidVB[i]);
         I.destroyBuffer(I.lineVB[i]);
         I.destroyBuffer(I.ubo[i]);
@@ -439,7 +439,7 @@ void VulkanRenderer::Shutdown() {
     }
     if (I.depthView && !I.headless) {} // already
     if (I.surface) vkDestroySurfaceKHR(I.instance,I.surface,nullptr);
-    if (I.debugMessenger) { auto fn=(PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(I.instance,"vkDestroyDebugUtilsMessengerEXT"); if(fn) fn(I.instance,I.debugMessenger,nullptr); }
+    if (I.debugMessenger) { auto fn=reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(vkGetInstanceProcAddr(I.instance,"vkDestroyDebugUtilsMessengerEXT")); if(fn) fn(I.instance,I.debugMessenger,nullptr); }
     if (I.device) vkDestroyDevice(I.device,nullptr);
     if (I.instance) vkDestroyInstance(I.instance,nullptr);
     I={};
@@ -460,14 +460,14 @@ bool VulkanRenderer::DrawFrame(const pv::FrameGeometry* geo, const void* imguiDr
     uint32_t solidCount = geo ? geo->solidCount : 0;
     uint32_t lineCount = geo ? geo->lineCount : 0;
     if (geo && geo->solid && solidCount>0) {
-        size_t bytes=(size_t)solidCount*sizeof(pv::Vertex);
-        if (bytes>I.solidVB[fi].size) solidCount=(uint32_t)(I.solidVB[fi].size/sizeof(pv::Vertex));
-        memcpy(I.solidVB[fi].ptr,geo->solid,(size_t)solidCount*sizeof(pv::Vertex));
+        size_t bytes=static_cast<size_t>(solidCount)*sizeof(pv::Vertex);
+        if (bytes>I.solidVB[fi].size) solidCount=static_cast<uint32_t>(I.solidVB[fi].size/sizeof(pv::Vertex));
+        memcpy(I.solidVB[fi].ptr,geo->solid,static_cast<size_t>(solidCount)*sizeof(pv::Vertex));
     }
     if (geo && geo->lines && lineCount>0) {
-        size_t bytes=(size_t)lineCount*sizeof(pv::Vertex);
-        if (bytes>I.lineVB[fi].size) lineCount=(uint32_t)(I.lineVB[fi].size/sizeof(pv::Vertex));
-        memcpy(I.lineVB[fi].ptr,geo->lines,(size_t)lineCount*sizeof(pv::Vertex));
+        size_t bytes=static_cast<size_t>(lineCount)*sizeof(pv::Vertex);
+        if (bytes>I.lineVB[fi].size) lineCount=static_cast<uint32_t>(I.lineVB[fi].size/sizeof(pv::Vertex));
+        memcpy(I.lineVB[fi].ptr,geo->lines,static_cast<size_t>(lineCount)*sizeof(pv::Vertex));
     }
     if (geo) {
         float mvp[16];
@@ -491,12 +491,12 @@ bool VulkanRenderer::DrawFrame(const pv::FrameGeometry* geo, const void* imguiDr
     VkRenderPassBeginInfo rpbi{}; rpbi.sType=VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO; rpbi.renderPass=I.renderPass;
     if (I.headless) rpbi.framebuffer=I.framebuffer; else rpbi.framebuffer=I.swapFbs[imgIndex];
     rpbi.renderArea.offset={0,0};
-    rpbi.renderArea.extent=I.headless?VkExtent2D{(uint32_t)I.width,(uint32_t)I.height}:I.extent;
+    rpbi.renderArea.extent=I.headless?VkExtent2D{static_cast<uint32_t>(I.width),static_cast<uint32_t>(I.height)}:I.extent;
     VkClearValue clears[2]; clears[0].color={{0.10f,0.11f,0.14f,1.0f}}; clears[1].depthStencil={1.0f,0};
     rpbi.clearValueCount=2; rpbi.pClearValues=clears;
     vkCmdBeginRenderPass(cmd,&rpbi,VK_SUBPASS_CONTENTS_INLINE);
 
-    VkViewport vp{}; vp.x=0; vp.y=0; vp.width=(float)rpbi.renderArea.extent.width; vp.height=(float)rpbi.renderArea.extent.height; vp.minDepth=0; vp.maxDepth=1;
+    VkViewport vp{}; vp.x=0; vp.y=0; vp.width=static_cast<float>(rpbi.renderArea.extent.width); vp.height=static_cast<float>(rpbi.renderArea.extent.height); vp.minDepth=0; vp.maxDepth=1;
     vkCmdSetViewport(cmd,0,1,&vp);
     VkRect2D sc{{0,0},rpbi.renderArea.extent}; vkCmdSetScissor(cmd,0,1,&sc);
 
@@ -513,14 +513,14 @@ bool VulkanRenderer::DrawFrame(const pv::FrameGeometry* geo, const void* imguiDr
         vkCmdDraw(cmd,lineCount,1,0,0);
     }
     if (imguiDrawData) {
-        ImGui_ImplVulkan_RenderDrawData((ImDrawData*)imguiDrawData,cmd);
+        ImGui_ImplVulkan_RenderDrawData(reinterpret_cast<ImDrawData*>(const_cast<void*>(imguiDrawData)),cmd);
     }
     vkCmdEndRenderPass(cmd);
 
     if (I.headless) {
         VkImageMemoryBarrier b{}; b.sType=VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER; b.oldLayout=VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; b.newLayout=VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL; b.srcQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED; b.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED; b.image=I.colorImg; b.subresourceRange={VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1}; b.srcAccessMask=VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT; b.dstAccessMask=VK_ACCESS_TRANSFER_READ_BIT;
         vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,0,0,nullptr,0,nullptr,1,&b);
-        VkBufferImageCopy c{}; c.imageSubresource={VK_IMAGE_ASPECT_COLOR_BIT,0,0,1}; c.imageExtent={(uint32_t)I.width,(uint32_t)I.height,1};
+        VkBufferImageCopy c{}; c.imageSubresource={VK_IMAGE_ASPECT_COLOR_BIT,0,0,1}; c.imageExtent={static_cast<uint32_t>(I.width),static_cast<uint32_t>(I.height),1};
         vkCmdCopyImageToBuffer(cmd,I.colorImg,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,I.staging[fi].b,1,&c);
         b.oldLayout=VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL; b.newLayout=VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; b.srcAccessMask=VK_ACCESS_TRANSFER_READ_BIT; b.dstAccessMask=VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
         vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,0,0,nullptr,0,nullptr,1,&b);
@@ -541,9 +541,9 @@ bool VulkanRenderer::DrawFrame(const pv::FrameGeometry* geo, const void* imguiDr
         VkSubmitInfo si{}; si.sType=VK_STRUCTURE_TYPE_SUBMIT_INFO; si.commandBufferCount=1; si.pCommandBuffers=&cmd;
         vkQueueSubmit(I.queue,1,&si,I.fences[fi]);
         vkWaitForFences(I.device,1,&I.fences[fi],VK_TRUE,UINT64_MAX);
-        I.lastFrame.assign((size_t)I.width*I.height*4,0);
-        uint8_t* src=(uint8_t*)I.staging[fi].ptr;
-        for (size_t i=0;i<(size_t)I.width*I.height;i++) {
+        I.lastFrame.assign(static_cast<size_t>(I.width)*static_cast<size_t>(I.height)*4,0);
+        uint8_t* src=static_cast<uint8_t*>(I.staging[fi].ptr);
+        for (size_t i=0;i<static_cast<size_t>(I.width)*static_cast<size_t>(I.height);i++) {
             I.lastFrame[i*4+0]=src[i*4+2];
             I.lastFrame[i*4+1]=src[i*4+1];
             I.lastFrame[i*4+2]=src[i*4+0];
@@ -583,16 +583,16 @@ bool VulkanRenderer::Resize(int w,int h) {
         if (I.depthImg) vkDestroyImage(I.device,I.depthImg,nullptr);
         if (I.depthMem) vkFreeMemory(I.device,I.depthMem,nullptr);
         if (I.framebuffer) vkDestroyFramebuffer(I.device,I.framebuffer,nullptr);
-        I.createImage(w,h,I.colorFormat,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT,I.colorImg,I.colorMem);
-        I.createImage(w,h,I.depthFormat,VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,I.depthImg,I.depthMem);
+        I.createImage(static_cast<uint32_t>(w),static_cast<uint32_t>(h),I.colorFormat,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT,I.colorImg,I.colorMem);
+        I.createImage(static_cast<uint32_t>(w),static_cast<uint32_t>(h),I.depthFormat,VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,I.depthImg,I.depthMem);
         VkImageViewCreateInfo civ{}; civ.sType=VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO; civ.image=I.colorImg; civ.viewType=VK_IMAGE_VIEW_TYPE_2D; civ.format=I.colorFormat; civ.subresourceRange={VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1};
         vkCreateImageView(I.device,&civ,nullptr,&I.colorView);
         VkImageViewCreateInfo div{}; div.sType=VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO; div.image=I.depthImg; div.viewType=VK_IMAGE_VIEW_TYPE_2D; div.format=I.depthFormat; div.subresourceRange={VK_IMAGE_ASPECT_DEPTH_BIT,0,1,0,1};
         vkCreateImageView(I.device,&div,nullptr,&I.depthView);
         VkImageView ivs[2]={I.colorView,I.depthView};
-        VkFramebufferCreateInfo fci{}; fci.sType=VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO; fci.renderPass=I.renderPass; fci.attachmentCount=2; fci.pAttachments=ivs; fci.width=w; fci.height=h; fci.layers=1;
+        VkFramebufferCreateInfo fci{}; fci.sType=VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO; fci.renderPass=I.renderPass; fci.attachmentCount=2; fci.pAttachments=ivs; fci.width=static_cast<uint32_t>(w); fci.height=static_cast<uint32_t>(h); fci.layers=1;
         vkCreateFramebuffer(I.device,&fci,nullptr,&I.framebuffer);
-        for (int i=0;i<Impl::MAX_FRAMES;i++){ I.destroyBuffer(I.staging[i]); I.createBuffer((VkDeviceSize)w*h*4,VK_BUFFER_USAGE_TRANSFER_DST_BIT,VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,I.staging[i]); }
+        for (size_t i=0;i<Impl::MAX_FRAMES;i++){ I.destroyBuffer(I.staging[i]); I.createBuffer(static_cast<VkDeviceSize>(w)*static_cast<VkDeviceSize>(h)*4,VK_BUFFER_USAGE_TRANSFER_DST_BIT,VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,I.staging[i]); }
     } else {
         RecreateSwapchain();
     }
@@ -617,8 +617,8 @@ void VulkanRenderer::RecreateSwapchain() {
     uint32_t fc=0; vkGetPhysicalDeviceSurfaceFormatsKHR(I.phys,I.surface,&fc,nullptr);
     std::vector<VkSurfaceFormatKHR> fmts(fc); vkGetPhysicalDeviceSurfaceFormatsKHR(I.phys,I.surface,&fc,fmts.data());
     VkExtent2D ext=caps.currentExtent;
-    if (ext.width==0xFFFFFFFF) { ext.width=std::min(std::max((uint32_t)I.width,(uint32_t)caps.minImageExtent.width),(uint32_t)caps.maxImageExtent.width); ext.height=std::min(std::max((uint32_t)I.height,(uint32_t)caps.minImageExtent.height),(uint32_t)caps.maxImageExtent.height); }
-    I.extent=ext; I.width=ext.width; I.height=ext.height; m_width=ext.width; m_height=ext.height;
+    if (ext.width==0xFFFFFFFF) { ext.width=std::min(std::max(static_cast<uint32_t>(I.width),static_cast<uint32_t>(caps.minImageExtent.width)),static_cast<uint32_t>(caps.maxImageExtent.width)); ext.height=std::min(std::max(static_cast<uint32_t>(I.height),static_cast<uint32_t>(caps.minImageExtent.height)),static_cast<uint32_t>(caps.maxImageExtent.height)); }
+    I.extent=ext; I.width=static_cast<int>(ext.width); I.height=static_cast<int>(ext.height); m_width=static_cast<int>(ext.width); m_height=static_cast<int>(ext.height);
     VkSwapchainCreateInfoKHR sci{}; sci.sType=VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR; sci.surface=I.surface; sci.minImageCount=std::max(2u,caps.minImageCount); if (caps.maxImageCount>0) sci.minImageCount=std::min(sci.minImageCount,caps.maxImageCount); sci.imageFormat=I.swapFormat; sci.imageColorSpace=fmts.empty()?VK_COLOR_SPACE_SRGB_NONLINEAR_KHR:fmts[0].colorSpace; sci.imageExtent=ext; sci.imageArrayLayers=1; sci.imageUsage=VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT; sci.imageSharingMode=VK_SHARING_MODE_EXCLUSIVE; sci.preTransform=caps.currentTransform; sci.compositeAlpha=VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR; sci.presentMode=VK_PRESENT_MODE_FIFO_KHR; sci.clipped=VK_TRUE; sci.oldSwapchain=VK_NULL_HANDLE;
     vkCreateSwapchainKHR(I.device,&sci,nullptr,&I.swapchain);
     m_swapchain=I.swapchain;
@@ -649,8 +649,8 @@ extern "C" int pv_vk_bridge_get(VkInstance* inst, VkPhysicalDevice* phys, VkDevi
     if (dev) *dev=I.device;
     if (queue) *queue=I.queue;
     if (family) *family=I.queueFamily;
-    if (width) *width=I.width;
-    if (height) *height=I.height;
+    if (width) *width=static_cast<uint32_t>(I.width);
+    if (height) *height=static_cast<uint32_t>(I.height);
     if (imageCount) *imageCount=2;
     return 1;
 }

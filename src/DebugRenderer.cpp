@@ -159,12 +159,12 @@ void DebugRenderer::DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RV
 JPH::DebugRenderer::Batch DebugRenderer::CreateTriangleBatch(const JPH::DebugRenderer::Triangle* inTriangles, int inTriangleCount) {
     auto *batch = new BatchImpl();
     if (inTriangles && inTriangleCount > 0) {
-        batch->mVertices.reserve((size_t)inTriangleCount * 3);
-        batch->mIndices.reserve((size_t)inTriangleCount * 3);
+        batch->mVertices.reserve(static_cast<size_t>(inTriangleCount) * 3);
+        batch->mIndices.reserve(static_cast<size_t>(inTriangleCount) * 3);
         for (int t = 0; t < inTriangleCount; ++t) {
             const JPH::DebugRenderer::Triangle &tri = inTriangles[t];
             for (int j = 0; j < 3; ++j) {
-                batch->mIndices.push_back((uint32_t)batch->mVertices.size());
+                batch->mIndices.push_back(static_cast<uint32_t>(batch->mVertices.size()));
                 batch->mVertices.push_back(tri.mV[j]);
             }
         }
@@ -227,9 +227,9 @@ void DebugRenderer::DrawGeometry(
         JPH::Vec3 wp1 = inModelMatrix * JPH::Vec3(v1.mPosition.x, v1.mPosition.y, v1.mPosition.z);
         JPH::Vec3 wp2 = inModelMatrix * JPH::Vec3(v2.mPosition.x, v2.mPosition.y, v2.mPosition.z);
 
-        glm::vec3 a((float)wp0.GetX(), (float)wp0.GetY(), (float)wp0.GetZ());
-        glm::vec3 b((float)wp1.GetX(), (float)wp1.GetY(), (float)wp1.GetZ());
-        glm::vec3 c((float)wp2.GetX(), (float)wp2.GetY(), (float)wp2.GetZ());
+        glm::vec3 a(static_cast<float>(wp0.GetX()), static_cast<float>(wp0.GetY()), static_cast<float>(wp0.GetZ()));
+        glm::vec3 b(static_cast<float>(wp1.GetX()), static_cast<float>(wp1.GetY()), static_cast<float>(wp1.GetZ()));
+        glm::vec3 c(static_cast<float>(wp2.GetX()), static_cast<float>(wp2.GetY()), static_cast<float>(wp2.GetZ()));
 
         glm::vec3 n = glm::cross(b - a, c - a);
         float nlen = glm::length(n);

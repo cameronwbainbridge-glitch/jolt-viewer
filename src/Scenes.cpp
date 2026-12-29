@@ -55,9 +55,12 @@ namespace {
 bool gJoltInited = false;
 void EnsureJoltInitialized() {
     if (!gJoltInited) {
-        JPH::RegisterDefaultAllocator();
-        JPH::Factory::sInstance = new JPH::Factory();
-        JPH::RegisterTypes();
+        // Only initialize if not already done by PhysicsViewer::InitJoltGlobal
+        if (JPH::Factory::sInstance == nullptr) {
+            JPH::RegisterDefaultAllocator();
+            JPH::Factory::sInstance = new JPH::Factory();
+            JPH::RegisterTypes();
+        }
         gJoltInited = true;
     }
 }

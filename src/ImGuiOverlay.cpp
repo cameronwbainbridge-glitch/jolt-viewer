@@ -62,7 +62,7 @@ bool ImGuiOverlay::Init(GLFWwindow *window, VkDevice device, VkRenderPass render
     info.UseDynamicRendering = false;
     info.PipelineCache = VK_NULL_HANDLE;
     info.CheckVkResultFn = [](VkResult err) {
-        if (err != VK_SUCCESS) std::fprintf(stderr, "ImGui Vulkan error: %d\n", (int)err);
+        if (err != VK_SUCCESS) std::fprintf(stderr, "ImGui Vulkan error: %d\n", static_cast<int>(err));
     };
 
     if (!ImGui_ImplVulkan_Init(&info)) {
@@ -96,7 +96,7 @@ void ImGuiOverlay::NewFrame() {
         uint32_t w = 0, h = 0, imgCount = 0;
         pv_vk_bridge_get(&inst, &phys, &dev, &queue, &family, &w, &h, &imgCount);
         ImGuiIO &io = ImGui::GetIO();
-        if (w > 0 && h > 0) io.DisplaySize = ImVec2((float)w, (float)h);
+        if (w > 0 && h > 0) io.DisplaySize = ImVec2(static_cast<float>(w), static_cast<float>(h));
         io.DeltaTime = 1.0f / 60.0f;
     }
     ImGui::NewFrame();
@@ -123,7 +123,7 @@ void ImGuiOverlay::BuildUI(float stepTimeMs, float renderTimeMs, float fps,
     uint32_t n = SceneInfoCount();
     const char *items[8] = {};
     for (uint32_t i = 0; i < n && i < 8; ++i) items[i] = infos[i].name;
-    if (ImGui::Combo("Scene", &sceneIndex, items, (int)n)) {}
+    if (ImGui::Combo("Scene", &sceneIndex, items, static_cast<int>(n))) {}
 
     static const struct { const char *name; uint32_t bit; } table[] = {
         {"Solid", SOLID}, {"Wireframe", WIREFRAME}, {"AABB", AABB}, {"COM", COM},
