@@ -31,6 +31,9 @@
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
+#include <Jolt/Physics/Collision/Shape/TaperedCylinderShape.h>
+#include <Jolt/Physics/Collision/Shape/PlaneShape.h>
+#include <Jolt/Physics/Collision/Shape/EmptyShape.h>
 
 // Constraints system
 #include <Jolt/Physics/Constraints/Constraint.h>
@@ -144,7 +147,7 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
         { JPH::CapsuleShapeSettings s(0.5f,0.3f); auto r=s.Create(); MakeBody(system, r.Get(), JPH::Vec3(4,2,0), JPH::EMotionType::Dynamic, LAYER_MOVING); }
         { JPH::TaperedCapsuleShapeSettings s(0.5f,0.4f,0.2f); auto r=s.Create(); MakeBody(system, r.Get(), JPH::Vec3(6,2,0), JPH::EMotionType::Dynamic, LAYER_MOVING); }
         { JPH::CylinderShapeSettings s(0.5f,0.4f); auto r=s.Create(); MakeBody(system, r.Get(), JPH::Vec3(8,2,0), JPH::EMotionType::Dynamic, LAYER_MOVING); }
-        { std::vector<JPH::Vec3> pts; for (int i=0;i<8;i++) pts.push_back(JPH::Vec3((i&1)?0.5f:-0.5f,(i&2)?0.5f:-0.5f,(i&4)?0.5f:-0.5f)); JPH::ConvexHullShapeSettings s(pts.data(), (int)pts.size()); auto r=s.Create(); MakeBody(system, r.Get(), JPH::Vec3(10,2,0), JPH::EMotionType::Dynamic, LAYER_MOVING); }
+        { std::vector<JPH::Vec3> pts; for (int i=0;i<8;i++) pts.push_back(JPH::Vec3((i&1)?0.5f:-0.5f,(i&2)?0.5f:-0.5f,(i&4)?0.5f:-0.5f)); JPH::ConvexHullShapeSettings s(pts.data(), static_cast<int>(pts.size())); auto r=s.Create(); MakeBody(system, r.Get(), JPH::Vec3(10,2,0), JPH::EMotionType::Dynamic, LAYER_MOVING); }
         { JPH::RotatedTranslatedShapeSettings rts(JPH::Vec3(0,0,0), JPH::Quat::sIdentity(), BoxShape(0.5f,0.5f,0.5f)); auto r=rts.Create(); MakeBody(system, r.Get(), JPH::Vec3(0,4,0), JPH::EMotionType::Dynamic, LAYER_MOVING); }
         { JPH::StaticCompoundShapeSettings scs; scs.AddShape(JPH::Vec3(0,0,0), JPH::Quat::sIdentity(), SphereShape(0.3f)); scs.AddShape(JPH::Vec3(0.5f,0,0), JPH::Quat::sIdentity(), BoxShape(0.2f,0.2f,0.2f)); auto r=scs.Create(); MakeBody(system, r.Get(), JPH::Vec3(2,4,0), JPH::EMotionType::Dynamic, LAYER_MOVING); }
         // (soft body omitted here: a dynamic cloth in this crowded scene corrupts
@@ -152,35 +155,41 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
         // NOTE: keep these boxes non-touching (0.55 spacing > 0.5 extent): exactly
         // touching boxes produced a zero-distance contact manifold that corrupted
         // the heap after a few frames.
-        for (int i=0;i<3;i++) MakeBody(system, BoxShape(0.25f,0.25f,0.25f), JPH::Vec3(6, 0.3f+i*0.55f, 0), JPH::EMotionType::Dynamic, LAYER_MOVING);
+        for (int i=0;i<3;i++) MakeBody(system, BoxShape(0.25f,0.25f,0.25f), JPH::Vec3(6, 0.3f+static_cast<float>(i)*0.55f, 0), JPH::EMotionType::Dynamic, LAYER_MOVING);
         {
-            int n=4; std::vector<float> h(n*n);
-            for (int y=0;y<n;y++) for (int x=0;x<n;x++) h[y*n+x] = 0.2f*(float)x;
-            JPH::HeightFieldShapeSettings hs(h.data(), JPH::Vec3(0,0,0), JPH::Vec3(1,1,1), n);
+            int n=4; std::vector<float> h(static_cast<size_t>(n*n));
+            for (int y=0;y<n;y++) for (int x=0;x<n;x++) h[static_cast<size_t>(y*n+x)] = 0.2f*static_cast<float>(x);
+            JPH::HeightFieldShapeSettings hs(h.data(), JPH::Vec3(0,0,0), JPH::Vec3(1,1,1), static_cast<JPH::uint32>(n));
             auto r=hs.Create();
             if (r.IsValid()) MakeBody(system, r.Get(), JPH::Vec3(8,0.1f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         }
         MakeBody(system, SphereShape(0.2f), JPH::Vec3(10,0.5f,0), JPH::EMotionType::Dynamic, LAYER_MOVING);
+        // P2-2: TaperedCylinder dynamic body in a free spot
+        { JPH::TaperedCylinderShapeSettings s(0.5f, 0.4f, 0.2f); auto r=s.Create(); MakeBody(system, r.Get(), JPH::Vec3(12,2,0), JPH::EMotionType::Dynamic, LAYER_MOVING); }
+        // P2-2: PlaneShape as a static non-ground back wall
+        { JPH::PlaneShapeSettings ps(JPH::Plane(JPH::Vec3(1,0,0), 15.0f), nullptr, 5.0f); auto r=ps.Create(); MakeBody(system, r.Get(), JPH::Vec3(15,0,0), JPH::EMotionType::Static, LAYER_NON_MOVING); }
+        // P2-2: EmptyShape as a static placeholder body (zero collision volume)
+        { JPH::EmptyShapeSettings es(JPH::Vec3::sZero()); auto r=es.Create(); MakeBody(system, r.Get(), JPH::Vec3(12,4,0), JPH::EMotionType::Static, LAYER_NON_MOVING); }
     } else if (scene == SceneId::BOX_STACK) {
         auto ground = BoxShape(12,1.0f,12);
         MakeBody(system, ground, JPH::Vec3(0,-1.0f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         int idx=0;
         for (int lvl=0; lvl<10; lvl++) {
             for (int i=0;i<=lvl;i++) {
-                float x = i*0.55f;
-                float z = (lvl-i)*0.55f;
-                MakeBody(system, BoxShape(0.25f,0.25f,0.25f), JPH::Vec3(x, (lvl+0.5f)*0.5f, z), JPH::EMotionType::Dynamic, LAYER_MOVING);
+                float x = static_cast<float>(i)*0.55f;
+                float z = static_cast<float>(lvl-i)*0.55f;
+                MakeBody(system, BoxShape(0.25f,0.25f,0.25f), JPH::Vec3(x, (static_cast<float>(lvl)+0.5f)*0.5f, z), JPH::EMotionType::Dynamic, LAYER_MOVING);
                 idx++;
                 if (idx>=55) break;
             }
             if (idx>=55) break;
         }
-        while (idx<55) { MakeBody(system, BoxShape(0.25f,0.25f,0.25f), JPH::Vec3(0, 10+idx*0.6f, 0), JPH::EMotionType::Dynamic, LAYER_MOVING); idx++; }
+        while (idx<55) { MakeBody(system, BoxShape(0.25f,0.25f,0.25f), JPH::Vec3(0, 10+static_cast<float>(idx)*0.6f, 0), JPH::EMotionType::Dynamic, LAYER_MOVING); idx++; }
     } else if (scene == SceneId::COMPOUND_HULL) {
         auto ground = BoxShape(12,1.0f,12);
         MakeBody(system, ground, JPH::Vec3(0,-1.0f,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         for (int i=0;i<4;i++) {
-            float x = -2.0f + i*2.0f;
+            float x = -2.0f + static_cast<float>(i)*2.0f;
             JPH::StaticCompoundShapeSettings scs;
             scs.AddShape(JPH::Vec3(0,0,0), JPH::Quat::sIdentity(), BoxShape(0.5f,0.25f,0.25f));
             scs.AddShape(JPH::Vec3(0.5f,0,0), JPH::Quat::sIdentity(), BoxShape(0.25f,0.5f,0.25f));
@@ -188,9 +197,9 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
             MakeBody(system, r.Get(), JPH::Vec3(x,1,0), JPH::EMotionType::Dynamic, LAYER_MOVING);
         }
         for (int i=0;i<4;i++) {
-            float x = -2.0f + i*2.0f;
+            float x = -2.0f + static_cast<float>(i)*2.0f;
             std::vector<JPH::Vec3> pts = {JPH::Vec3(0,0,0),JPH::Vec3(1,0,0),JPH::Vec3(0,1,0),JPH::Vec3(0,0,1)};
-            JPH::ConvexHullShapeSettings s(pts.data(), (int)pts.size());
+            JPH::ConvexHullShapeSettings s(pts.data(), static_cast<int>(pts.size()));
             auto r=s.Create();
             MakeBody(system, r.Get(), JPH::Vec3(x,3,0), JPH::EMotionType::Dynamic, LAYER_MOVING);
         }
@@ -200,7 +209,7 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
         std::vector<JPH::BodyID> spheres;
         std::vector<JPH::Body*> sphereBodies;
         for (int i=0;i<5;i++) {
-            float x = -2.0f + i*1.0f;
+            float x = -2.0f + static_cast<float>(i)*1.0f;
             JPH::BodyCreationSettings bcs(SphereShape(0.2f), JPH::Vec3(x,2,0), JPH::Quat::sIdentity(), JPH::EMotionType::Dynamic, LAYER_MOVING);
             JPH::Body *b = bi.CreateBody(bcs);
             bi.AddBody(b->GetID(), JPH::EActivation::Activate);
@@ -214,13 +223,13 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
         for (int i=0;i<4;i++) {
             JPH::DistanceConstraintSettings s2;
             s2.mSpace = JPH::EConstraintSpace::WorldSpace;
-            s2.mPoint1 = JPH::Vec3(-2.0f+i,2,0);
-            s2.mPoint2 = JPH::Vec3(-1.0f+i,2,0);
+            s2.mPoint1 = JPH::Vec3(-2.0f + static_cast<float>(i), 2, 0);
+            s2.mPoint2 = JPH::Vec3(-1.0f + static_cast<float>(i), 2, 0);
             s2.mMinDistance = 0.9f;
             s2.mMaxDistance = 1.1f;
-            JPH::Ref<JPH::Constraint> c = s2.Create(*sphereBodies[i], *sphereBodies[i+1]);
+            JPH::Ref<JPH::Constraint> c = s2.Create(*sphereBodies[static_cast<size_t>(i)], *sphereBodies[static_cast<size_t>(i+1)]);
             system.AddConstraint(c);
-            g_constraints.push_back({spheres[i].GetIndex(), spheres[i+1].GetIndex()});
+            g_constraints.push_back({spheres[static_cast<size_t>(i)].GetIndex(), spheres[static_cast<size_t>(i+1)].GetIndex()});
         }
         {
             JPH::HingeConstraintSettings hcs;
@@ -233,9 +242,9 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
             g_constraints.push_back({anchor.GetIndex(), spheres.back().GetIndex()});
         }
     } else if (scene == SceneId::MESH_HEIGHTFIELD) {
-        int n=32; std::vector<float> h(n*n);
-        for (int y=0;y<n;y++) for (int x=0;x<n;x++) h[y*n+x] = 0.5f*std::sin(x*0.3f)*std::cos(y*0.3f);
-        JPH::HeightFieldShapeSettings hs(h.data(), JPH::Vec3(0,0,0), JPH::Vec3(20,1,20), n);
+        int n=32; std::vector<float> h(static_cast<size_t>(n*n));
+        for (int y=0;y<n;y++) for (int x=0;x<n;x++) h[static_cast<size_t>(y*n+x)] = 0.5f*std::sin(static_cast<float>(x)*0.3f)*std::cos(static_cast<float>(y)*0.3f);
+        JPH::HeightFieldShapeSettings hs(h.data(), JPH::Vec3(0,0,0), JPH::Vec3(20,1,20), static_cast<JPH::uint32>(n));
         auto r=hs.Create();
         if (r.IsValid()) MakeBody(system, r.Get(), JPH::Vec3(0,0,0), JPH::EMotionType::Static, LAYER_NON_MOVING);
         for (int i=0;i<2;i++) for (int j=0;j<2;j++) {
@@ -246,10 +255,10 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
             int faces[12][3] = {{0,1,2},{0,2,3},{4,6,5},{4,7,6},{0,4,5},{0,5,1},{2,6,7},{2,7,3},{0,3,7},{0,7,4},{1,5,6},{1,6,2}};
             JPH::VertexList verts; JPH::IndexedTriangleList idxs;
             for (auto &p : v) verts.push_back(JPH::Float3(p.GetX(),p.GetY(),p.GetZ()));
-            for (auto &f : faces) idxs.push_back(JPH::IndexedTriangle(f[0],f[1],f[2]));
+            for (auto &f : faces) idxs.push_back(JPH::IndexedTriangle(static_cast<JPH::uint32>(f[0]), static_cast<JPH::uint32>(f[1]), static_cast<JPH::uint32>(f[2])));
             JPH::MeshShapeSettings ms(verts, idxs);
             auto r2=ms.Create();
-            if (r2.IsValid()) MakeBody(system, r2.Get(), JPH::Vec3(i*4-2, 5, j*4-2), JPH::EMotionType::Static, LAYER_NON_MOVING);
+            if (r2.IsValid()) MakeBody(system, r2.Get(), JPH::Vec3(static_cast<float>(i*4-2), 5, static_cast<float>(j*4-2)), JPH::EMotionType::Static, LAYER_NON_MOVING);
         }
         float positions[6][3] = {{-5,3,-5},{-2,4,1},{1,3.5f,-3},{4,4,2},{-3,5,4},{2,6,-1}};
         for (int i=0;i<6;i++) MakeBody(system, BoxShape(0.25f,0.25f,0.25f), JPH::Vec3(positions[i][0],positions[i][1],positions[i][2]), JPH::EMotionType::Dynamic, LAYER_MOVING);
@@ -260,11 +269,11 @@ void BuildScene(SceneId scene, JPH::PhysicsSystem &system, float gravity) {
         {
             JPH::SoftBodySharedSettings sbss;
             int n=17;
-            for (int y=0;y<n;y++) for (int x=0;x<n;x++) sbss.mVertices.push_back(JPH::SoftBodySharedSettings::Vertex(JPH::Float3((float)x*0.25f-2.0f,0,(float)y*0.25f-2.0f)));
+            for (int y=0;y<n;y++) for (int x=0;x<n;x++) sbss.mVertices.push_back(JPH::SoftBodySharedSettings::Vertex(JPH::Float3(static_cast<float>(x)*0.25f-2.0f,0,static_cast<float>(y)*0.25f-2.0f)));
             for (int y=0;y<n-1;y++) for (int x=0;x<n-1;x++) {
                 int i=y*n+x; int i2=i+1; int i3=i+n; int i4=i+n+1;
-                sbss.mFaces.push_back(JPH::SoftBodySharedSettings::Face(i,i2,i3));
-                sbss.mFaces.push_back(JPH::SoftBodySharedSettings::Face(i2,i4,i3));
+                sbss.mFaces.push_back(JPH::SoftBodySharedSettings::Face(static_cast<JPH::uint32>(i), static_cast<JPH::uint32>(i2), static_cast<JPH::uint32>(i3)));
+                sbss.mFaces.push_back(JPH::SoftBodySharedSettings::Face(static_cast<JPH::uint32>(i2), static_cast<JPH::uint32>(i4), static_cast<JPH::uint32>(i3)));
             }
             sbss.CalculateEdgeLengths();
             sbss.CalculateBendConstraintConstants();

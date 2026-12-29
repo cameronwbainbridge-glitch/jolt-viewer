@@ -52,8 +52,8 @@ step_determinism() {
     d2="$(mktemp -d /tmp/opencode/det2.XXXXXX)"
     if [ ! -x "$ROOT/build/jolt_viewer" ]; then echo "no binary"; return 1; fi
     export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
-    "$ROOT/build/jolt_viewer" --headless --frames 5 --scene scene1 --dump-png "$d1/scene1.png" >/dev/null 2>&1
-    "$ROOT/build/jolt_viewer" --headless --frames 5 --scene scene1 --dump-png "$d2/scene1.png" >/dev/null 2>&1
+    "$ROOT/build/jolt_viewer" --headless --frames 5 --scene MixedPrimitives --dump-png "$d1/scene1.png" >/dev/null 2>&1
+    "$ROOT/build/jolt_viewer" --headless --frames 5 --scene MixedPrimitives --dump-png "$d2/scene1.png" >/dev/null 2>&1
     local h1 h2
     h1="$(sha256sum "$d1/scene1.png" | awk '{print $1}')"
     h2="$(sha256sum "$d2/scene1.png" | awk '{print $1}')"
@@ -79,7 +79,7 @@ step_asan_run() {
     export UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1"
     for i in 1 2 3; do
         echo "iteration $i"
-        "$bin" --headless --frames 10 --scene scene1 --dump-png "/tmp/opencode/asan_$i.png" >/tmp/opencode/asan_$i.log 2>&1 || { cat /tmp/opencode/asan_$i.log; return 1; }
+        "$bin" --headless --frames 10 --scene MixedPrimitives --dump-png "/tmp/opencode/asan_$i.png" >/tmp/opencode/asan_$i.log 2>&1 || { cat /tmp/opencode/asan_$i.log; return 1; }
     done
     return 0
 }

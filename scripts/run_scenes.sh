@@ -7,7 +7,7 @@ ROOT="$(dirname "$SCRIPT_DIR")"
 BIN="$ROOT/build/jolt_viewer"
 FRAMES=120
 OUT="$ROOT/scripts_out"
-SCENES="scene1 scene2 scene3 scene4 scene5 scene6"
+SCENES="MixedPrimitives BoxStack CompoundHull Constraints MeshHeightfield SoftBody"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in

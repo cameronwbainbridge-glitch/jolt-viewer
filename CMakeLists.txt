@@ -150,9 +150,34 @@ add_executable(jolt_viewer src/main.cpp)
 target_link_libraries(jolt_viewer PRIVATE PhysicsViewer dl Threads::Threads)
 add_dependencies(jolt_viewer shaders)
 target_compile_definitions(jolt_viewer PRIVATE PV_SHADER_DIR="${SHADER_DIR}")
+target_include_directories(jolt_viewer SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(jolt_viewer PRIVATE ${PV_STRICT_FLAGS})
+endif()
 # copy spv next to exe
 add_custom_command(TARGET jolt_viewer POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:jolt_viewer>/shaders
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${SHADER_DIR} $<TARGET_FILE_DIR:jolt_viewer>/shaders
   VERBATIM
 )
+
+# ---- Fidelity test target (Gate D, Slice F1) ----
+# Standalone Jolt-direct test binary; links Jolt and Threads only (not
+# PhysicsViewer), mirroring initSystem essentials in the test binary itself.
+add_executable(fidelity_tests tests/fidelity_tests.cpp)
+target_include_directories(fidelity_tests SYSTEM PRIVATE ${joltphysics_SOURCE_DIR})
+if(TARGET Jolt)
+  target_link_libraries(fidelity_tests PRIVATE Jolt)
+endif()
+target_link_libraries(fidelity_tests PRIVATE Threads::Threads)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(fidelity_tests PRIVATE ${PV_STRICT_FLAGS})
+endif()
+
+# CTest registration (harness §4.4): add_test guarded so it only exists when
+# the target was created.
+include(CTest)
+enable_testing()
+if(TARGET fidelity_tests)
+  add_test(NAME fidelity COMMAND fidelity_tests)
+endif()
